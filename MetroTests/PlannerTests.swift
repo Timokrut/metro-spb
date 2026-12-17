@@ -42,6 +42,19 @@ final class PlannerTests: XCTestCase {
     XCTAssertTrue(Network.station(110).matches("московский вокзал"))
   }
 
+  func testRoundOnceAcrossTransfers() {
+    let trip = Trip(
+      path: [109, 110, 306, 305],
+      legs: [
+        Leg(stops: [109, 110], seconds: 150, elapsedBefore: 0),
+        Leg(stops: [110, 306], seconds: 240, elapsedBefore: 150),
+        Leg(stops: [306, 305], seconds: 150, elapsedBefore: 390),
+      ])
+    XCTAssertEqual(trip.seconds, 540)
+    XCTAssertEqual(trip.minutes, 9)
+    XCTAssertEqual(trip.legs.map(\.minutes), [3, 4, 2])
+  }
+
   func testEveryOpenPair() throws {
     let open = Network.stations.map(\.id).filter { !Timetable.bundled.closed.contains($0) }
     for a in open {
@@ -51,6 +64,11 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(result.path.last, b)
         XCTAssertEqual(Set(result.path).count, result.path.count)
         XCTAssertEqual(result.legs.map(\.minutes).reduce(0, +), result.minutes)
+        let seconds = zip(result.path, result.path.dropFirst()).reduce(0) {
+          $0 + Planner.edges[$1.0]![$1.1]!
+        }
+        XCTAssertEqual(result.seconds, seconds)
+        XCTAssertEqual(result.minutes, (seconds + 30) / 60)
         XCTAssertTrue(result.minutes > 0)
         for leg in result.legs where !leg.walking {
           XCTAssertTrue(

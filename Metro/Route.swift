@@ -3,7 +3,9 @@ import Foundation
 struct Leg: Identifiable {
   let stops: [Int]
   let seconds: Int
-  var minutes: Int { (seconds + 30) / 60 }
+  let elapsedBefore: Int
+  // Use rounded arrival times, so the displayed steps add up to the trip total.
+  var minutes: Int { Trip.rounded(elapsedBefore + seconds) - Trip.rounded(elapsedBefore) }
   var id: Int { start }
   var start: Int { stops.first! }
   var end: Int { stops.last! }
@@ -14,7 +16,9 @@ struct Leg: Identifiable {
 struct Trip {
   let path: [Int]
   let legs: [Leg]
-  var minutes: Int { legs.reduce(0) { $0 + $1.minutes } }
+  static func rounded(_ seconds: Int) -> Int { (seconds + 30) / 60 }
+  var seconds: Int { legs.reduce(0) { $0 + $1.seconds } }
+  var minutes: Int { Self.rounded(seconds) }
   var changes: Int { legs.filter(\.walking).count }
   var stopCount: Int { path.count - changes - 1 }
   var changeText: String {
@@ -90,14 +94,19 @@ enum Planner {
     guard path.last == a else { return nil }
     path.reverse()
     var legs: [Leg] = []
+    var elapsed = 0
     for (start, end) in zip(path, path.dropFirst()) {
       let time = edges[start]![end]!
       if start / 100 == end / 100, let last = legs.last, !last.walking {
         legs.removeLast()
-        legs.append(Leg(stops: last.stops + [end], seconds: last.seconds + time))
+        legs.append(
+          Leg(
+            stops: last.stops + [end], seconds: last.seconds + time,
+            elapsedBefore: last.elapsedBefore))
       } else {
-        legs.append(Leg(stops: [start, end], seconds: time))
+        legs.append(Leg(stops: [start, end], seconds: time, elapsedBefore: elapsed))
       }
+      elapsed += time
     }
     return Trip(path: path, legs: legs)
   }
