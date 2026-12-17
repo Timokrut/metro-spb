@@ -1,0 +1,250 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 77;
+	objects = {
+		000000000000000000000001 = {
+			isa = PBXProject;
+			attributes = { LastUpgradeCheck = 2630; BuildIndependentTargetsInParallel = 1; };
+			buildConfigurationList = 00000000000000000000001E;
+			developmentRegion = ru;
+			knownRegions = (ru, en, Base);
+			mainGroup = 000000000000000000000002;
+			productRefGroup = 000000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			preferredProjectObjectVersion = 77;
+			targets = (00000000000000000000000A, 000000000000000000000014, );
+		};
+		000000000000000000000002 = {
+			isa = PBXGroup;
+			children = (000000000000000000000004, 000000000000000000000005, 000000000000000000000003, );
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 = {
+			isa = PBXGroup;
+			children = (000000000000000000000006, 000000000000000000000007, );
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000004 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Metro;
+			sourceTree = "<group>";
+		};
+		000000000000000000000005 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MetroTests;
+			sourceTree = "<group>";
+		};
+		000000000000000000000006 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			path = Metro.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		000000000000000000000007 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = MetroTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		000000000000000000000008 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = 00000000000000000000000A;
+			remoteInfo = Metro;
+		};
+		000000000000000000000009 = {
+			isa = PBXTargetDependency;
+			target = 00000000000000000000000A;
+			targetProxy = 000000000000000000000008;
+		};
+		00000000000000000000000A = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000028;
+			buildPhases = (00000000000000000000000B, 00000000000000000000000C, 00000000000000000000000D, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (000000000000000000000004, );
+			name = Metro;
+			productName = Metro;
+			productReference = 000000000000000000000006;
+			productType = "com.apple.product-type.application";
+		};
+		00000000000000000000000B = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000C = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000D = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000014 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000032;
+			buildPhases = (000000000000000000000015, 000000000000000000000016, 000000000000000000000017, );
+			buildRules = ();
+			dependencies = (000000000000000000000009, );
+			fileSystemSynchronizedGroups = (000000000000000000000005, );
+			name = MetroTests;
+			productName = MetroTests;
+			productReference = 000000000000000000000007;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		000000000000000000000015 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000016 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000017 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000001E = {
+			isa = XCConfigurationList;
+			buildConfigurations = (00000000000000000000001F, 000000000000000000000020, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000001F = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_VERSION = 5.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ONLY_ACTIVE_ARCH = YES;
+			};
+		};
+		000000000000000000000020 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_VERSION = 5.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ONLY_ACTIVE_ARCH = NO;
+			};
+		};
+		000000000000000000000028 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000029, 00000000000000000000002A, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000029 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ru.timokrut.Metro;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SUPPORTS_MACCATALYST = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		00000000000000000000002A = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ru.timokrut.Metro;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SUPPORTS_MACCATALYST = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		000000000000000000000032 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000033, 000000000000000000000034, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000033 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ru.timokrut.MetroTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SUPPORTS_MACCATALYST = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Metro.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Metro";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+		};
+		000000000000000000000034 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = ru.timokrut.MetroTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SUPPORTS_MACCATALYST = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Metro.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Metro";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+		};
+	};
+	rootObject = 000000000000000000000001;
+}
