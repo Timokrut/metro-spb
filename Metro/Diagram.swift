@@ -55,7 +55,7 @@ struct Diagram: UIViewRepresentable {
 }
 
 final class MapScroll: UIScrollView, UIScrollViewDelegate {
-  let map = MapView(frame: CGRect(x: 0, y: 0, width: 1210, height: 1300))
+  let map = MapView(frame: CGRect(x: 0, y: 0, width: 1300, height: 1300))
   var focus = 0
   private var lastSize = CGSize.zero
   init() {
@@ -99,7 +99,7 @@ final class MapScroll: UIScrollView, UIScrollViewDelegate {
         max(bounds.height - 425, 150) / max(box.height, 1))
     }
     if active.isEmpty && focus % 2 == 1 {
-      center = CGPoint(x: 597, y: 640)
+      center = CGPoint(x: 650, y: 640)
       scale = minimumZoomScale
     }
     let z = max(minimumZoomScale, scale)
@@ -224,24 +224,55 @@ final class MapView: UIView {
   }
 
   private func waterways() {
+    // The shoreline and islands are drawn in the same coordinates as the rails.
+    // Keep the gulf continuous beyond the left edge while panning.
+    let gulf = UIBezierPath()
+    gulf.move(to: CGPoint(x: -900, y: 263))
+    func coast(_ x: CGFloat, _ y: CGFloat, _ cx: CGFloat, _ cy: CGFloat) {
+      gulf.addQuadCurve(to: CGPoint(x: x, y: y), controlPoint: CGPoint(x: cx, y: cy))
+    }
+    coast(65, 263, 12, 263)
+    coast(58, 309, 38, 286)
+    coast(100, 357, 69, 350)
+    coast(49, 395, 53, 369)
+    coast(42, 497, 31, 453)
+    coast(145, 555, 48, 547)
+    coast(183, 578, 174, 563)
+    coast(124, 690, 178, 620)
+    coast(55, 857, 64, 795)
+    coast(15, 998, 36, 962)
+    coast(-50, 1230, -14, 1074)
+    gulf.addLine(to: CGPoint(x: -900, y: 1600))
+    gulf.close()
+    Palette.water.setFill()
+    gulf.fill()
+
     func river(_ width: CGFloat, _ coords: [CGFloat]) {
       stroke(
         stride(from: 0, to: coords.count, by: 2).map { CGPoint(x: coords[$0], y: coords[$0 + 1]) },
-        width, Palette.water, 44)
+        width, Palette.water, 50)
     }
+    // Neva, then Bolshaya Neva to the south of Vasilyevsky Island.
     river(
-      23,
+      24,
       [
-        0, 510, 111, 510, 185, 556, 275, 556, 386, 445, 534, 445, 591, 388, 749, 388, 927, 566, 927,
-        821, 1011, 905, 1011, 1071, 1210, 1270,
+        1260, 1450, 946, 1060, 906, 932, 906, 659, 874, 553, 918, 460,
+        918, 388, 615, 388, 508, 431, 394, 431, 270, 555, 140, 555,
       ])
-    river(14, [348, 483, 284, 419, 220, 419, 205, 404, 0, 404])
-    river(10, [388, 445, 349, 406, 349, 369, 298, 318, 204, 318, 181, 341, 0, 341])
-    river(9, [346, 368, 363, 351, 363, 282, 306, 225, 189, 225, 127, 287, 0, 287])
-    river(9, [470, 445, 551, 526, 551, 568, 362, 757, 210, 757, 0, 840])
-    river(7, [0, 751, 196, 699, 322, 699, 498, 523, 498, 473, 470, 445])
-    river(8, [0, 870, 189, 816, 544, 816, 691, 669, 754, 669, 905, 518])
-    river(12, [778, 417, 830, 365, 913, 365, 973, 305, 1210, 305])
+    // Malaya Neva, Smolenka and the branches around the northern islands.
+    river(14, [365, 460, 259, 424, 175, 365, 48, 365])
+    river(5, [208, 388, 152, 429, 84, 429, 30, 459])
+    river(16, [615, 388, 530, 264, 348, 264, 298, 276, 34, 276])
+    river(10, [525, 264, 493, 241, 320, 241, 286, 253, 159, 253, 99, 272])
+    river(10, [372, 264, 305, 321, 125, 333, 56, 328])
+    river(5, [551, 295, 462, 337, 305, 321])
+    river(8, [526, 424, 423, 384, 317, 384, 270, 341, 177, 332])
+    river(5, [293, 439, 338, 393, 423, 384])
+    // Fontanka, Moika, Griboyedov and Obvodny canals.
+    river(6, [555, 412, 556, 530, 516, 612, 373, 750, 275, 775, 76, 775])
+    river(4, [555, 455, 495, 449, 342, 548, 250, 603, 173, 591])
+    river(4, [517, 453, 516, 490, 310, 666, 200, 666, 130, 772])
+    river(6, [58, 867, 322, 867, 472, 804, 685, 804, 911, 695])
   }
   override func draw(_ rect: CGRect) {
     guard let ctx = UIGraphicsGetCurrentContext() else { return }
@@ -292,7 +323,9 @@ final class MapView: UIView {
     labels.removeAll()
     for s in Network.stations {
       let hub = !Network.connections(s.id).isEmpty
-      let active = selected.contains(s.id)
+      let active =
+        selected.contains(s.id)
+        || ((s.id == 113 || s.id == 307) && !selected.isDisjoint(with: Network.connections(s.id)))
       let terminal = s.id % 100 == 1 || s == Network.lines[s.line - 1].last
       let color = Palette.lines[s.line]
       ctx.setAlpha(dim && !active ? 0.32 : 1)
@@ -333,6 +366,10 @@ final class MapView: UIView {
           x: s.x + s.dx - (s.dx < 0 ? size.width : 0), y: s.y + s.dy - size.height / 2,
           width: ceil(size.width) + 1, height: ceil(size.height) + 1)
         labels[s.id] = box
+        if Network.underlined.contains(s.id) {
+          let y = box.maxY + 1
+          stroke([CGPoint(x: box.minX + 1, y: y), CGPoint(x: box.maxX - 2, y: y)], 2.35, color)
+        }
         name.draw(
           in: box, withAttributes: [.font: font, .strokeColor: Palette.paper, .strokeWidth: 24])
         name.draw(in: box, withAttributes: [.font: font, .foregroundColor: Palette.ink])
