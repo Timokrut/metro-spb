@@ -366,13 +366,13 @@ final class MapView: UIView {
           x: s.x + s.dx - (s.dx < 0 ? size.width : 0), y: s.y + s.dy - size.height / 2,
           width: ceil(size.width) + 1, height: ceil(size.height) + 1)
         labels[s.id] = box
+        name.draw(
+          in: box, withAttributes: [.font: font, .strokeColor: Palette.paper, .strokeWidth: 24])
+        name.draw(in: box, withAttributes: [.font: font, .foregroundColor: Palette.ink])
         if Network.underlined.contains(s.id) {
           let y = box.maxY + 1
           stroke([CGPoint(x: box.minX + 1, y: y), CGPoint(x: box.maxX - 2, y: y)], 2.35, color)
         }
-        name.draw(
-          in: box, withAttributes: [.font: font, .strokeColor: Palette.paper, .strokeWidth: 24])
-        name.draw(in: box, withAttributes: [.font: font, .foregroundColor: Palette.ink])
       }
       ctx.setAlpha(1)
     }
