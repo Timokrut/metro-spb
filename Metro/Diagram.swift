@@ -29,12 +29,15 @@ struct Diagram: UIViewRepresentable {
   let destinationOnly: Bool
   let favorites: Set<Int>
   let closed: Set<Int>
+  @Binding var highlighted: Int?
   let focus: Int
   let action: (Int, Selection) -> Void
 
   func makeUIView(context: Context) -> MapScroll { MapScroll() }
   func updateUIView(_ view: MapScroll, context: Context) {
     view.map.action = action
+    view.map.highlighted = highlighted
+    view.map.onHold = { highlighted = $0 }
     if view.map.path != path || view.map.destinationOnly != destinationOnly
       || view.map.favorites != favorites || view.map.closed != closed
     {
@@ -116,13 +119,39 @@ final class MapScroll: UIScrollView, UIScrollViewDelegate {
   }
 }
 
-final class MapView: UIView, UIContextMenuInteractionDelegate {
+final class MapView: UIView {
   var path: [Int] = []
   var destinationOnly = false
   var favorites = Set<Int>()
   var closed = Set<Int>()
   var action: ((Int, Selection) -> Void)?
   lazy var single = UITapGestureRecognizer(target: self, action: #selector(tap(_:)))
+  var onHold: ((Int?) -> Void)?
+  private let halo = UIView()
+  var highlighted: Int? {
+    didSet {
+      guard oldValue != highlighted else { return }
+      halo.layer.removeAllAnimations()
+      guard let highlighted else {
+        halo.isHidden = true
+        return
+      }
+      let station = Network.station(highlighted)
+      let color = Palette.lines[station.line]
+      halo.center = station.point
+      halo.backgroundColor = color.withAlphaComponent(0.16)
+      halo.layer.borderColor = color.cgColor
+      halo.isHidden = false
+      if !UIAccessibility.isReduceMotionEnabled {
+        let pop = CABasicAnimation(keyPath: "transform.scale")
+        pop.fromValue = 0.55
+        pop.toValue = 1
+        pop.duration = 0.16
+        pop.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        halo.layer.add(pop, forKey: "select")
+      }
+    }
+  }
   private var labels: [Int: CGRect] = [:]
 
   override init(frame: CGRect) {
@@ -130,7 +159,17 @@ final class MapView: UIView, UIContextMenuInteractionDelegate {
     isOpaque = false
     contentScaleFactor = 3
     addGestureRecognizer(single)
-    addInteraction(UIContextMenuInteraction(delegate: self))
+    halo.bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
+    halo.layer.cornerRadius = 16
+    halo.layer.borderWidth = 2
+    halo.isUserInteractionEnabled = false
+    halo.isHidden = true
+    addSubview(halo)
+    let hold = UILongPressGestureRecognizer(target: self, action: #selector(holdStation(_:)))
+    hold.minimumPressDuration = 0.34
+    hold.allowableMovement = 9
+    addGestureRecognizer(hold)
+    single.require(toFail: hold)
     registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
       (view: MapView, _: UITraitCollection) in
       view.setNeedsDisplay()
@@ -147,40 +186,22 @@ final class MapView: UIView, UIContextMenuInteractionDelegate {
     return labels.first(where: { $0.value.insetBy(dx: -4, dy: -6).contains(p) })?.key
   }
   @objc private func tap(_ gesture: UITapGestureRecognizer) {
-    if let id = nearest(gesture.location(in: self)) { action?(id, .details) }
+    let id = nearest(gesture.location(in: self))
+    onHold?(nil)
+    if let id { action?(id, .details) }
   }
-  func contextMenuInteraction(
-    _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation p: CGPoint
-  ) -> UIContextMenuConfiguration? {
-    guard let id = nearest(p) else { return nil }
-    let s = Network.station(id)
-    return UIContextMenuConfiguration(
-      identifier: nil,
-      previewProvider: {
-        let vc = UIHostingController(rootView: StationPreview(station: s))
-        vc.preferredContentSize = CGSize(width: 310, height: 128)
-        return vc
-      }
-    ) { [weak self] _ in
-      func item(_ title: String, _ icon: String, _ type: Selection) -> UIAction {
-        UIAction(title: title, image: UIImage(systemName: icon)) { [weak self] _ in
-          self?.action?(id, type)
-        }
-      }
-      let saved = self?.favorites.contains(id) == true
-      let routing =
-        self?.closed.contains(id) == true
-        ? []
-        : [
-          item("Отсюда", "location.circle", .from), item("Сюда", "mappin.and.ellipse", .to),
-        ]
-      return UIMenu(
-        children: routing + [
-          item("Расписание", "clock", .details),
-          item(saved ? "Из избранного" : "В избранное", saved ? "star.slash" : "star", .favorite),
-        ])
-    }
+
+  override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    guard gestureRecognizer is UILongPressGestureRecognizer else { return true }
+    return nearest(gestureRecognizer.location(in: self)) != nil
   }
+
+  @objc private func holdStation(_ gesture: UILongPressGestureRecognizer) {
+    guard gesture.state == .began, let id = nearest(gesture.location(in: self)) else { return }
+    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    onHold?(id)
+  }
+
   private func stroke(
     _ points: [CGPoint], _ width: CGFloat, _ color: UIColor, _ radius: CGFloat = 16
   ) {

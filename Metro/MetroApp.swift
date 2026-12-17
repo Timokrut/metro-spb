@@ -108,13 +108,15 @@ extension View {
 }
 
 struct HomeView: View {
+  @State private var highlighted: Int?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(MetroModel.self) var model
   var body: some View {
     @Bindable var model = model
     ZStack {
       Diagram(
         path: model.path, destinationOnly: model.from == nil, favorites: model.stars,
-        closed: model.table.closed,
+        closed: model.table.closed, highlighted: $highlighted,
         focus: model.focus, action: model.action
       )
       .ignoresSafeArea().accessibilityHidden(true)
@@ -145,52 +147,59 @@ struct HomeView: View {
           circle("star", "Избранное") { model.panel = .saved }
         }
         Spacer()
-        HStack {
-          if !model.path.isEmpty { circle("xmark", "Сбросить маршрут") { model.reset() } }
-          Spacer()
-          circle(
-            model.path.isEmpty
-              ? (model.focus % 2 == 1
-                ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-              : "scope", model.path.isEmpty ? "Изменить масштаб схемы" : "Показать маршрут"
-          ) { model.focus += 1 }
-        }
-        VStack(spacing: 0) {
-          HStack(spacing: 10) {
-            VStack(spacing: 0) {
-              input(true)
-              Divider().padding(.leading, 40)
-              input(false)
-            }.overlay(alignment: .leading) {
-              VStack(spacing: 4) {
-                ForEach(0..<3) { _ in
-                  Circle().fill(.secondary.opacity(0.5)).frame(width: 3, height: 3)
-                }
-              }.frame(width: 26)
+        if let highlighted {
+          StationActions(id: highlighted) { self.highlighted = nil }
+            .transition(.opacity)
+        } else {
+          HStack {
+            if !model.path.isEmpty { circle("xmark", "Сбросить маршрут") { model.reset() } }
+            Spacer()
+            circle(
+              model.path.isEmpty
+                ? (model.focus % 2 == 1
+                  ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                : "scope", model.path.isEmpty ? "Изменить масштаб схемы" : "Показать маршрут"
+            ) { model.focus += 1 }
+          }
+          VStack(spacing: 0) {
+            HStack(spacing: 10) {
+              VStack(spacing: 0) {
+                input(true)
+                Divider().padding(.leading, 40)
+                input(false)
+              }.overlay(alignment: .leading) {
+                VStack(spacing: 4) {
+                  ForEach(0..<3) { _ in
+                    Circle().fill(.secondary.opacity(0.5)).frame(width: 3, height: 3)
+                  }
+                }.frame(width: 26)
+              }
+              Button(action: model.reverse) {
+                Image(systemName: "arrow.up.arrow.down").font(.body.weight(.semibold))
+                  .frame(width: 44, height: 44)
+                  .background(Color(uiColor: .secondarySystemFill), in: Circle())
+              }.accessibilityLabel("Поменять станции местами")
             }
-            Button(action: model.reverse) {
-              Image(systemName: "arrow.up.arrow.down").font(.body.weight(.semibold))
-                .frame(width: 44, height: 44)
-                .background(Color(uiColor: .secondarySystemFill), in: Circle())
-            }.accessibilityLabel("Поменять станции местами")
-          }
-          if let trip = model.trip {
-            Button {
-              model.panel = .route
-            } label: {
-              HStack {
-                Text("≈ \(trip.minutes) мин").font(.title3.bold())
-                Text(trip.changeText).font(.subheadline.weight(.medium)).foregroundStyle(
-                  .white.opacity(0.88))
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.bold())
-              }.foregroundStyle(.white).padding(.horizontal, 17).frame(minHeight: 54)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18))
-            }.padding(.top, 5).padding(.bottom, 4)
-          }
-        }.padding(.horizontal, 16).padding(.vertical, 8).floating(radius: 30)
+            if let trip = model.trip {
+              Button {
+                model.panel = .route
+              } label: {
+                HStack {
+                  Text("≈ \(trip.minutes) мин").font(.title3.bold())
+                  Text(trip.changeText).font(.subheadline.weight(.medium)).foregroundStyle(
+                    .white.opacity(0.88))
+                  Spacer()
+                  Image(systemName: "chevron.right").font(.footnote.bold())
+                }.foregroundStyle(.white).padding(.horizontal, 17).frame(minHeight: 54)
+                  .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18))
+              }.padding(.top, 5).padding(.bottom, 4)
+            }
+          }.padding(.horizontal, 16).padding(.vertical, 8).floating(radius: 30)
+        }
       }.padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 8).buttonStyle(.plain)
     }
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: highlighted)
+    .onChange(of: model.panel?.id) { _, panel in if panel != nil { highlighted = nil } }
     .sheet(item: $model.panel) { panel in
       NavigationStack {
         Group {
