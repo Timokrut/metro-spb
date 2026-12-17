@@ -122,7 +122,10 @@ struct RouteView: View {
             }
           }
         } footer: {
-          Text("Оценка включает переходы. Ожидание первого поезда, спуск и подъём не учтены.")
+          Text(
+            trip.changes > 0
+              ? "Переходы учтены и открыты до 00:15. Ожидание первого поезда, спуск и подъём в расчёт не входят."
+              : "Ожидание поезда, спуск и подъём в расчёт не входят.")
         }
         ForEach(trip.legs) { leg in
           Section {
@@ -131,9 +134,18 @@ struct RouteView: View {
                 .font(.headline)
             } else {
               NavigationLink(value: leg.start) { station(leg.start) }
-              if leg.stops.count > 2 {
-                DisclosureGroup("По пути · \(leg.stops.count - 2)") {
-                  ForEach(leg.stops.dropFirst().dropLast(), id: \.self) { id in
+              if let last = model.table.entries[leg.start]?.trains.first(where: {
+                $0.toward == leg.toward.id
+              }) {
+                LabeledContent("Последний поезд", value: last.last).font(.subheadline)
+                  .monospacedDigit()
+              }
+              let stops = leg.stops.dropFirst().dropLast().filter {
+                !model.table.closed.contains($0)
+              }
+              if !stops.isEmpty {
+                DisclosureGroup("По пути · \(stops.count)") {
+                  ForEach(stops, id: \.self) { id in
                     NavigationLink(Network.station(id).label, value: id)
                   }
                 }.font(.subheadline)
@@ -148,7 +160,8 @@ struct RouteView: View {
             }
           }
         }
-      }.navigationTitle("Маршрут").navigationBarTitleDisplayMode(.inline)
+      }.background(Color(uiColor: .systemGroupedBackground)).navigationTitle("Маршрут")
+        .navigationBarTitleDisplayMode(.inline)
     }
   }
   func station(_ id: Int) -> some View {

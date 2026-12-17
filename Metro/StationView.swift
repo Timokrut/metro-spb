@@ -44,7 +44,7 @@ struct StationView: View {
         }.controlSize(.large).fontWeight(.semibold).disabled(model.table.closed.contains(id))
         ScheduleView(id: id)
         if !Network.connections(id).isEmpty {
-          Text("Переходы").font(.headline)
+          Text("Переходы до 00:15").font(.headline)
           ForEach(Network.connections(id), id: \.self) { next in
             NavigationLink(value: next) {
               HStack {

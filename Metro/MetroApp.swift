@@ -209,12 +209,13 @@ struct HomeView: View {
       }
       .presentationDragIndicator(.visible)
       .presentationDetents(detents(panel))
+      .presentationBackground(Color(uiColor: .systemBackground))
     }
   }
   func detents(_ panel: Panel) -> Set<PresentationDetent> {
     switch panel {
-    case .search: [.large]
-    case .station: [.height(510), .large]
+    case .search, .route: [.large]
+    case .station: [.height(560), .large]
     default: [.medium, .large]
     }
   }

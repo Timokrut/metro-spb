@@ -86,7 +86,7 @@ final class MapScroll: UIScrollView, UIScrollViewDelegate {
   func reframe(animated: Bool) {
     guard bounds.width > 0 else { return }
     let active = map.path.map(Network.station)
-    var center = CGPoint(x: 508, y: 577)
+    var center = CGPoint(x: 490, y: 577)
     var scale = min(1.08, bounds.width / 497)
     if !active.isEmpty {
       let box = active.reduce(CGRect.null) { $0.union(CGRect(origin: $1.point, size: .zero)) }
@@ -168,11 +168,17 @@ final class MapView: UIView, UIContextMenuInteractionDelegate {
         }
       }
       let saved = self?.favorites.contains(id) == true
-      return UIMenu(children: [
-        item("Отсюда", "location.circle", .from), item("Сюда", "mappin.and.ellipse", .to),
-        item("Расписание", "clock", .details),
-        item(saved ? "Из избранного" : "В избранное", saved ? "star.slash" : "star", .favorite),
-      ])
+      let routing =
+        self?.closed.contains(id) == true
+        ? []
+        : [
+          item("Отсюда", "location.circle", .from), item("Сюда", "mappin.and.ellipse", .to),
+        ]
+      return UIMenu(
+        children: routing + [
+          item("Расписание", "clock", .details),
+          item(saved ? "Из избранного" : "В избранное", saved ? "star.slash" : "star", .favorite),
+        ])
     }
   }
   private func stroke(

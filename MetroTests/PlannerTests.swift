@@ -41,4 +41,22 @@ final class PlannerTests: XCTestCase {
     XCTAssertTrue(Network.station(217).matches("звезд"))
     XCTAssertTrue(Network.station(110).matches("московский вокзал"))
   }
+
+  func testEveryOpenPair() throws {
+    let open = Network.stations.map(\.id).filter { !Timetable.bundled.closed.contains($0) }
+    for a in open {
+      for b in open where a != b {
+        let result = try XCTUnwrap(Planner.trip(a, b))
+        XCTAssertEqual(result.path.first, a)
+        XCTAssertEqual(result.path.last, b)
+        XCTAssertEqual(Set(result.path).count, result.path.count)
+        XCTAssertEqual(result.legs.map(\.minutes).reduce(0, +), result.minutes)
+        XCTAssertTrue(result.minutes > 0)
+        for leg in result.legs where !leg.walking {
+          XCTAssertTrue(
+            Timetable.bundled.entries[leg.start]!.trains.contains { $0.toward == leg.toward.id })
+        }
+      }
+    }
+  }
 }
