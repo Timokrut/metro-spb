@@ -31,12 +31,18 @@ struct StationList: View {
         }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
       }
       if query.isEmpty && line == 0 {
+        if start == nil && !model.routes.items.isEmpty {
+          Section("Маршруты") {
+            ForEach(model.routes.items) { item in SavedRouteRow(item: item) }
+          }
+        }
         if !model.stars.isEmpty {
-          Section("Избранное") { rows(model.stars.sorted()) }
-        } else if start == nil {
+          Section(start == nil ? "Станции" : "Избранное") { rows(model.stars.sorted()) }
+        } else if start == nil && model.routes.items.isEmpty {
           ContentUnavailableView(
             "Пока нет избранного", systemImage: "star",
-            description: Text("Удерживайте станцию на схеме или нажмите на звезду в её карточке."))
+            description: Text("Нажмите на звезду в карточке станции или рядом с готовым маршрутом.")
+          )
         }
         if !model.recent.isEmpty { Section("Недавние") { rows(model.recent) } }
       }
@@ -110,7 +116,9 @@ struct RouteView: View {
               Text(trip.changeText).foregroundStyle(.secondary)
             }
             Spacer()
+            RouteStar(trip: trip)
             ShareLink(item: trip.summary) { Image(systemName: "square.and.arrow.up").font(.title3) }
+              .buttonStyle(.borderless)
           }
           if let other = model.alternative {
             Button {

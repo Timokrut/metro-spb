@@ -17,6 +17,7 @@ enum Panel: Identifiable {
 
 @Observable
 final class MetroModel {
+  let routes = FavoriteRoutes()
   var table = Timetable.local()
   var panel: Panel?
   private(set) var from: Int?
@@ -69,6 +70,15 @@ final class MetroModel {
     focus = (focus / 2 + 1) * 2
     UIImpactFeedbackGenerator(style: .light).impactOccurred()
   }
+  func open(_ item: FavoriteRoute) {
+    guard !table.closed.contains(item.from), !table.closed.contains(item.to) else { return }
+    from = item.from
+    to = item.to
+    recalculate()
+    if alternative?.path == item.path { switchTrip() }
+    panel = nil
+  }
+
   func reverse() {
     (from, to) = (to, from)
     recalculate()
@@ -174,11 +184,14 @@ struct HomeView: View {
                   }
                 }.frame(width: 26)
               }
-              Button(action: model.reverse) {
-                Image(systemName: "arrow.up.arrow.down").font(.body.weight(.semibold))
-                  .frame(width: 44, height: 44)
-                  .background(Color(uiColor: .secondarySystemFill), in: Circle())
-              }.accessibilityLabel("Поменять станции местами")
+              VStack(spacing: 4) {
+                if let trip = model.trip { RouteStar(trip: trip) }
+                Button(action: model.reverse) {
+                  Image(systemName: "arrow.up.arrow.down").font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .background(Color(uiColor: .secondarySystemFill), in: Circle())
+                }.accessibilityLabel("Поменять станции местами")
+              }
             }
             if let trip = model.trip {
               Button {
