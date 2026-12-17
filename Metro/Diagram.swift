@@ -28,6 +28,7 @@ struct Diagram: UIViewRepresentable {
   let path: [Int]
   let destinationOnly: Bool
   let favorites: Set<Int>
+  let closed: Set<Int>
   let focus: Int
   let action: (Int, Selection) -> Void
 
@@ -35,9 +36,10 @@ struct Diagram: UIViewRepresentable {
   func updateUIView(_ view: MapScroll, context: Context) {
     view.map.action = action
     if view.map.path != path || view.map.destinationOnly != destinationOnly
-      || view.map.favorites != favorites
+      || view.map.favorites != favorites || view.map.closed != closed
     {
       view.map.favorites = favorites
+      view.map.closed = closed
       view.map.destinationOnly = destinationOnly
       view.map.path = path
       view.map.setNeedsDisplay()
@@ -118,6 +120,7 @@ final class MapView: UIView, UIContextMenuInteractionDelegate {
   var path: [Int] = []
   var destinationOnly = false
   var favorites = Set<Int>()
+  var closed = Set<Int>()
   var action: ((Int, Selection) -> Void)?
   lazy var single = UITapGestureRecognizer(target: self, action: #selector(tap(_:)))
   private var labels: [Int: CGRect] = [:]
@@ -281,6 +284,12 @@ final class MapView: UIView, UIContextMenuInteractionDelegate {
         } else {
           circle(s.point, 3.85, Palette.paper)
         }
+      }
+      if closed.contains(s.id) {
+        circle(s.point, 9, Palette.paper)
+        UIImage(systemName: "xmark.circle.fill")?.withTintColor(
+          .systemGray, renderingMode: .alwaysOriginal
+        ).draw(in: CGRect(x: s.x - 9, y: s.y - 9, width: 18, height: 18))
       }
       if favorites.contains(s.id) {
         UIImage(systemName: "star.fill")?.withTintColor(

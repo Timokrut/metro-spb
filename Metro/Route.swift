@@ -2,7 +2,8 @@ import Foundation
 
 struct Leg: Identifiable {
   let stops: [Int]
-  let minutes: Int
+  let seconds: Int
+  var minutes: Int { (seconds + 30) / 60 }
   var id: Int { start }
   var start: Int { stops.first! }
   var end: Int { stops.last! }
@@ -35,14 +36,15 @@ struct Trip {
 }
 
 enum Planner {
-  // Approximate minutes, including intermediate stops. A walk includes a boarding allowance.
+  // Seconds between adjacent platforms, averaged across directions using
+  // the 2026-10-01 last-train schedule. Split non-stop sections at closed platforms.
   static let durations: [[Int]] = [
-    [3, 3, 2, 2, 3, 2, 3, 3, 2, 2, 2, 2, 2, 3, 3, 2, 3, 2],
-    [3, 2, 3, 3, 3, 3, 2, 3, 2, 2, 2, 2, 2, 2, 3, 4, 3],
-    [4, 4, 3, 4, 2, 3, 4, 3, 3, 3, 3],
-    [5, 3, 2, 2, 3, 2, 3, 2],
-    [3, 3, 2, 2, 3, 2, 2, 2, 3, 2, 3, 3, 3, 3],
-    [4],
+    [150, 240, 120, 150, 180, 150, 150, 180, 150, 120, 120, 150, 120, 180, 180, 180, 150, 150],
+    [210, 180, 150, 150, 180, 240, 120, 240, 120, 150, 135, 135, 150, 135, 135, 240, 150],
+    [180, 210, 240, 240, 180, 210, 270, 240, 180, 180, 270],
+    [300, 150, 120, 180, 180, 120, 180, 150],
+    [180, 150, 180, 120, 210, 120, 120, 150, 180, 120, 150, 120, 180, 180],
+    [180],
   ]
   static let edges: [Int: [Int: Int]] = {
     var edges: [Int: [Int: Int]] = [:]
@@ -58,7 +60,7 @@ enum Planner {
     for hub in Network.hubs {
       for a in hub {
         for b in hub where a < b {
-          link(a, b, a == 113 ? 2 : (a == 116 || a == 307 ? 5 : 4))
+          link(a, b, a == 113 ? 120 : (a == 116 || a == 307 ? 300 : 240))
         }
       }
     }
@@ -76,7 +78,7 @@ enum Planner {
       if stop == b { break }
       visited.insert(stop)
       for (next, time) in edges[stop]! where !visited.contains(next) {
-        let cost = distances[stop]! + time + (fewerChanges && stop / 100 != next / 100 ? 1000 : 0)
+        let cost = distances[stop]! + time + (fewerChanges && stop / 100 != next / 100 ? 100000 : 0)
         if cost < distances[next, default: .max] {
           distances[next] = cost
           previous[next] = stop
@@ -92,9 +94,9 @@ enum Planner {
       let time = edges[start]![end]!
       if start / 100 == end / 100, let last = legs.last, !last.walking {
         legs.removeLast()
-        legs.append(Leg(stops: last.stops + [end], minutes: last.minutes + time))
+        legs.append(Leg(stops: last.stops + [end], seconds: last.seconds + time))
       } else {
-        legs.append(Leg(stops: [start, end], minutes: time))
+        legs.append(Leg(stops: [start, end], seconds: time))
       }
     }
     return Trip(path: path, legs: legs)

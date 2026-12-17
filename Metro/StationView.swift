@@ -41,7 +41,7 @@ struct StationView: View {
           } label: {
             Label("Сюда", systemImage: "mappin.circle").frame(maxWidth: .infinity)
           }.buttonStyle(.borderedProminent)
-        }.controlSize(.large).fontWeight(.semibold)
+        }.controlSize(.large).fontWeight(.semibold).disabled(model.table.closed.contains(id))
         ScheduleView(id: id)
         if !Network.connections(id).isEmpty {
           Text("Переходы").font(.headline)
@@ -62,11 +62,14 @@ struct StationView: View {
 }
 
 enum Links {
-  static let timetable = URL(string: "https://metro.spb.ru/rejimrabotystancii.html")!
+  static let timetable = Timetable.source
   static let repairs = URL(string: "https://metro.spb.ru/remeskltr.html")!
 }
 
 struct AboutView: View {
+  @Environment(MetroModel.self) var model
+  @State private var refreshing = false
+  @State private var status = ""
   var body: some View {
     List {
       Section {
@@ -84,6 +87,32 @@ struct AboutView: View {
         Label(
           "Дважды коснитесь схемы, чтобы увеличить её. Кнопка со стрелками покажет всю сеть.",
           systemImage: "arrow.up.left.and.arrow.down.right")
+      }
+      Section("Расписание") {
+        Text("Переходы между линиями закрываются в 00:15. Время московское.")
+        Button {
+          refreshing = true
+          Task {
+            defer { refreshing = false }
+            do {
+              let next = try await Timetable.download()
+              model.table = next
+              if [model.from, model.to].compactMap({ $0 }).contains(where: next.closed.contains) {
+                model.reset()
+              }
+              status = "Расписание обновлено."
+            } catch {
+              status = "Не удалось получить полную таблицу. Сохранённое расписание доступно."
+            }
+          }
+        } label: {
+          if refreshing {
+            ProgressView()
+          } else {
+            Label("Обновить расписание", systemImage: "arrow.clockwise")
+          }
+        }.disabled(refreshing)
+        if !status.isEmpty { Text(status).font(.footnote) }
       }
       Section("Петербургский метрополитен") {
         Link("Официальное расписание", destination: Links.timetable)

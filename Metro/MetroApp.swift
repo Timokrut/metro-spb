@@ -17,6 +17,7 @@ enum Panel: Identifiable {
 
 @Observable
 final class MetroModel {
+  var table = Timetable.local()
   var panel: Panel?
   private(set) var from: Int?
   private(set) var to: Int?
@@ -37,6 +38,10 @@ final class MetroModel {
       remember(id)
       panel = .station(id)
     case .from, .to:
+      if table.closed.contains(id) {
+        panel = .station(id)
+        return
+      }
       if action == .from {
         from = id
         if id == to { to = nil }
@@ -109,6 +114,7 @@ struct HomeView: View {
     ZStack {
       Diagram(
         path: model.path, destinationOnly: model.from == nil, favorites: model.stars,
+        closed: model.table.closed,
         focus: model.focus, action: model.action
       )
       .ignoresSafeArea().accessibilityHidden(true)

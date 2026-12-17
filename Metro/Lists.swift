@@ -64,6 +64,10 @@ struct StationList: View {
         } label: {
           HStack(spacing: 12) {
             LineBadge(id: id)
+            if model.table.closed.contains(id) {
+              Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).accessibilityLabel(
+                "Закрыта")
+            }
             Text(s.label).foregroundStyle(.primary).multilineTextAlignment(.leading)
             Spacer()
           }.frame(minHeight: 36).contentShape(Rectangle())
