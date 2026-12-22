@@ -6,13 +6,15 @@ final class PlannerTests: XCTestCase {
   func testNetwork() throws {
     XCTAssertEqual(Network.byID.count, 75)
     for (i, line) in Network.lines.enumerated() {
-      XCTAssertEqual(line.count - 1, Planner.durations[i].count)
+      XCTAssertEqual(line.count, Planner.offsets[i].count)
       for station in line {
         XCTAssertEqual(station.line, i + 1)
-        let edges = try XCTUnwrap(Planner.edges[station.id])
-        for (to, minutes) in edges {
-          XCTAssertEqual(minutes, Planner.edges[to]?[station.id])
-          XCTAssertGreaterThan(minutes, 0)
+        let legs = try XCTUnwrap(Planner.connections[station.id])
+        XCTAssertEqual(legs.count, line.count - 1 + Network.connections(station.id).count)
+        for leg in legs {
+          let reverse = Planner.connections[leg.end]?.first { $0.end == station.id }
+          XCTAssertEqual(leg.minutes, reverse?.minutes)
+          XCTAssertGreaterThan(leg.minutes, 0)
         }
       }
       let trip = try XCTUnwrap(Planner.trip(line.first!.id, line.last!.id, fewerChanges: true))
@@ -42,17 +44,45 @@ final class PlannerTests: XCTestCase {
     XCTAssertTrue(Network.station(110).matches("московский вокзал"))
   }
 
-  func testRoundOnceAcrossTransfers() {
-    let trip = Trip(
-      path: [109, 110, 306, 305],
-      legs: [
-        Leg(stops: [109, 110], seconds: 150, elapsedBefore: 0),
-        Leg(stops: [110, 306], seconds: 240, elapsedBefore: 150),
-        Leg(stops: [306, 305], seconds: 150, elapsedBefore: 390),
-      ])
-    XCTAssertEqual(trip.seconds, 540)
-    XCTAssertEqual(trip.minutes, 9)
-    XCTAssertEqual(trip.legs.map(\.minutes), [3, 4, 2])
+  func testYandexMetroReferenceTrips() throws {
+    // Displayed totals in the route cards, including train waits.
+    let references = [
+      (101, 119, 50), (201, 218, 50), (301, 312, 42),
+      (401, 409, 28), (501, 515, 41), (601, 602, 7),
+      (102, 103, 6), (211, 218, 21), (211, 217, 18), (508, 515, 20),
+      (109, 307, 12), (112, 404, 10), (111, 509, 11), (117, 601, 13),
+      (208, 304, 15), (209, 401, 15), (401, 506, 14), (209, 506, 11),
+      (308, 406, 13), (209, 117, 20), (101, 218, 56), (119, 201, 49),
+      (409, 301, 40), (409, 119, 42), (101, 201, 65), (601, 201, 52),
+      (515, 601, 45), (301, 515, 52),
+    ]
+    for (a, b, minutes) in references {
+      XCTAssertEqual(Planner.trip(a, b)?.minutes, minutes, "\(a) → \(b)")
+      XCTAssertEqual(Planner.trip(b, a)?.minutes, minutes, "\(b) → \(a)")
+    }
+    XCTAssertEqual(Planner.trip(101, 201)?.changes, 1)
+  }
+
+  func testWaitOnlyWhenBoarding() throws {
+    for (a, b, minutes) in [
+      (110, 306, 3), (111, 403, 3), (112, 508, 3), (113, 211, 2),
+      (116, 602, 3), (209, 305, 4), (210, 402, 4), (402, 507, 3), (210, 507, 4), (307, 405, 3),
+    ] {
+      let walk = try XCTUnwrap(Planner.trip(a, b))
+      XCTAssertEqual(walk.minutes, minutes)
+      XCTAssertEqual(walk.waitingMinutes, 0)
+      XCTAssertFalse(walk.summary.contains("Ожидание"))
+    }
+    XCTAssertEqual(Planner.trip(110, 307)?.waitingMinutes, 2)
+    XCTAssertEqual(Planner.trip(307, 110)?.waitingMinutes, 2)
+    let trip = try XCTUnwrap(Planner.trip(101, 218))
+    XCTAssertEqual(trip.legs.map(\.minutes), [32, 2, 19])
+    XCTAssertEqual(trip.waitingMinutes, 3)
+    XCTAssertTrue(trip.summary.contains(trip.waitingText))
+    let twoChanges = try XCTUnwrap(Planner.trip(601, 201))
+    XCTAssertEqual(twoChanges.legs.map(\.minutes), [3, 3, 9, 2, 28])
+    XCTAssertEqual(twoChanges.waitingMinutes, 7)
+    XCTAssertEqual(twoChanges.seconds, 3090)
   }
 
   func testEveryOpenPair() throws {
@@ -63,12 +93,14 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(result.path.first, a)
         XCTAssertEqual(result.path.last, b)
         XCTAssertEqual(Set(result.path).count, result.path.count)
-        XCTAssertEqual(result.legs.map(\.minutes).reduce(0, +), result.minutes)
-        let seconds = zip(result.path, result.path.dropFirst()).reduce(0) {
-          $0 + Planner.edges[$1.0]![$1.1]!
+        let travel = result.legs.map(\.minutes).reduce(0, +)
+        let waits = result.legs.filter { !$0.walking }.map { $0.start / 100 == 6 ? 210 : 90 }
+        XCTAssertEqual(travel + result.waitingMinutes, result.minutes)
+        XCTAssertEqual(result.seconds, travel * 60 + waits.reduce(0, +))
+        XCTAssertEqual(result.minutes, (result.seconds + 30) / 60)
+        for (from, to) in zip(result.path, result.path.dropFirst()) {
+          XCTAssertTrue(abs(from - to) == 1 || Network.connections(from).contains(to))
         }
-        XCTAssertEqual(result.seconds, seconds)
-        XCTAssertEqual(result.minutes, (seconds + 30) / 60)
         XCTAssertTrue(result.minutes > 0)
         for leg in result.legs where !leg.walking {
           XCTAssertTrue(

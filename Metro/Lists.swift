@@ -120,6 +120,10 @@ struct RouteView: View {
             ShareLink(item: trip.summary) { Image(systemName: "square.and.arrow.up").font(.title3) }
               .buttonStyle(.borderless)
           }
+          if trip.waitingMinutes > 0 {
+            Label(trip.waitingText, systemImage: "clock")
+              .font(.subheadline).foregroundStyle(.secondary)
+          }
           if let other = model.alternative {
             Button {
               model.switchTrip()
@@ -132,8 +136,8 @@ struct RouteView: View {
         } footer: {
           Text(
             trip.changes > 0
-              ? "Переходы учтены и открыты до 00:15. Ожидание первого поезда, спуск и подъём в расчёт не входят."
-              : "Ожидание поезда, спуск и подъём в расчёт не входят.")
+              ? "Переходы учтены и открыты до 00:15. Спуск и подъём в расчёт не входят."
+              : "Спуск и подъём в расчёт не входят.")
         }
         ForEach(trip.legs) { leg in
           Section {
