@@ -95,11 +95,14 @@ enum Planner {
   private struct State: Hashable {
     let station: Int
     let arrivedByTrain: Bool
+    // Keep both arrival fractions. A later boarding can turn a 30-second
+    // advantage into a tie in displayed minutes, where fewer changes win.
+    let remainder: Int
   }
 
   static func trip(_ a: Int?, _ b: Int?, fewerChanges: Bool = false) -> Trip? {
     guard let a, let b, a != b, connections[a] != nil, connections[b] != nil else { return nil }
-    let origin = State(station: a, arrivedByTrain: false)
+    let origin = State(station: a, arrivedByTrain: false, remainder: 0)
     typealias Cost = (seconds: Int, changes: Int)
     func rank(_ cost: Cost, _ state: State) -> (Int, Int, Int) {
       // Prefer fewer changes if the displayed arrival minute is the same.
@@ -129,9 +132,10 @@ enum Planner {
         if !leg.walking && (state.arrivedByTrain || (leg.end != b && !hubs.contains(leg.end))) {
           continue
         }
-        let next = State(station: leg.end, arrivedByTrain: !leg.walking)
-        if visited.contains(next) { continue }
         let newCost: Cost = (cost.seconds + leg.seconds, cost.changes + (leg.walking ? 1 : 0))
+        let next = State(
+          station: leg.end, arrivedByTrain: !leg.walking, remainder: newCost.seconds % 60)
+        if visited.contains(next) { continue }
         if let old = pending[next], rank(old, next) <= rank(newCost, next) { continue }
         pending[next] = newCost
         previous[next] = (state, leg)

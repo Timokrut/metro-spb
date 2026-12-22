@@ -44,6 +44,48 @@ final class PlannerTests: XCTestCase {
     XCTAssertTrue(Network.station(110).matches("московский вокзал"))
   }
 
+  func testYandexMetroRidingMinutes() throws {
+    // Uninterrupted rides in minutes, excluding the displayed train interval.
+    let fromTerminus: [[Int?]] = [
+      [4, 7, 9, 11, 14, 18, 20, 23, 26, 28, 30, 32, 34, 37, 41, 43, 46, 48],
+      [3, 6, 9, 12, 15, 18, 20, 24, 26, 28, nil, 33, 35, nil, 40, 45, 48],
+      [4, 8, 12, 16, 19, 22, 26, 29, 33, 36, 40],
+      [6, 10, 12, 14, 17, 20, 23, 26],
+      [4, 7, 10, 12, 15, 18, 20, 23, 25, 28, 31, 33, 36, 39],
+      [3],
+    ]
+    let adjacent = [
+      [4, 4, 2, 2, 3, 3, 3, 3, 3, 2, 2, 2, 2, 3, 4, 2, 3, 2],
+      [3, 2, 3, 3, 3, 4, 2, 4, 2, 2, 5, 2, 5, 5, 3],
+      [4, 4, 4, 4, 3, 3, 4, 3, 4, 3, 4],
+      [6, 4, 2, 2, 3, 3, 3, 3],
+    ]
+    var rides = [
+      (211, 218, 19), (210, 218, 22), (209, 218, 24), (508, 515, 18), (506, 507, 2),
+      (102, 119, 44), (110, 119, 22), (112, 119, 18), (110, 113, 6), (110, 116, 15),
+      (111, 116, 13), (113, 116, 9), (211, 214, 7), (211, 216, 12), (211, 217, 16),
+      (209, 211, 4), (209, 216, 16), (209, 217, 21), (210, 216, 14), (210, 217, 19),
+      (213, 218, 15), (214, 218, 13), (216, 218, 8), (305, 307, 6), (305, 312, 24),
+      (306, 312, 21), (307, 312, 18), (402, 409, 20), (402, 405, 8),
+    ]
+    for (index, times) in fromTerminus.enumerated() {
+      let start = Network.lines[index][0].id
+      for (offset, minutes) in times.enumerated() {
+        if let minutes { rides.append((start, start + offset + 1, minutes)) }
+      }
+    }
+    for (index, times) in adjacent.enumerated() {
+      let ids = Network.lines[index].map(\.id).filter { $0 != 212 && $0 != 215 }
+      for (i, minutes) in times.enumerated() {
+        rides.append((ids[i], ids[i + 1], minutes))
+      }
+    }
+    for (a, b, minutes) in rides {
+      let trip = try XCTUnwrap(Planner.trip(a, b))
+      XCTAssertEqual(trip.minutes - trip.waitingMinutes, minutes, "\(a) → \(b)")
+    }
+  }
+
   func testYandexMetroReferenceTrips() throws {
     // Displayed totals in the route cards, including train waits.
     let references = [
@@ -90,6 +132,11 @@ final class PlannerTests: XCTestCase {
     for a in open {
       for b in open where a != b {
         let result = try XCTUnwrap(Planner.trip(a, b))
+        let direct = try XCTUnwrap(Planner.trip(a, b, fewerChanges: true))
+        XCTAssertLessThanOrEqual(result.minutes, direct.minutes)
+        if result.minutes == direct.minutes {
+          XCTAssertEqual(result.changes, direct.changes, "\(a) → \(b)")
+        }
         XCTAssertEqual(result.path.first, a)
         XCTAssertEqual(result.path.last, b)
         XCTAssertEqual(Set(result.path).count, result.path.count)
